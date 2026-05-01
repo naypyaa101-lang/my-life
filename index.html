@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hil's Life Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1008;
+    --bg2: #221508;
+    --bg3: #2d1c0d;
+    --card: #2a1a0a;
+    --card2: #321f0e;
+    --rust: #c4451a;
+    --amber: #d4820a;
+    --ochre: #b8860b;
+    --cream: #e8d5a3;
+    --muted: #9a7a5a;
+    --dim: #6b5235;
+    --green: #4a7c59;
+    --green2: #2d5a3d;
+    --pink: #c4614a;
+    --border: rgba(196,69,26,0.25);
+    --border2: rgba(212,130,10,0.2);
+    --glow: rgba(196,69,26,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* Ambient glow */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -20%;
+    left: -10%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(196,69,26,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 40px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .site-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 300;
+    color: var(--cream);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .site-title span {
+    color: var(--rust);
+    font-style: italic;
+  }
+
+  .date-badge {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 2px;
+  }
+
+  /* ── NAV TABS ── */
+  .nav {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+
+  .nav-btn:hover { border-color: var(--rust); color: var(--cream); }
+  .nav-btn.active {
+    background: var(--rust);
+    border-color: var(--rust);
+    color: var(--cream);
+  }
+
+  /* ── SECTIONS ── */
+  .section { display: none; animation: fadeIn 0.3s ease; }
+  .section.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    color: var(--amber);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── BUDGET SECTION ── */
+  .budget-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .budget-item {
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 14px 16px;
+  }
+
+  .budget-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .budget-amount { font-family: 'Fraunces', serif; font-size: 22px; color: var(--cream); font-weight: 600; }
+  .budget-note { font-size: 10px; color: var(--dim); margin-top: 4px; }
+
+  .budget-total {
+    background: linear-gradient(135deg, var(--rust), #9a3010);
+    border: none;
+  }
+  .budget-total .budget-label { color: rgba(232,213,163,0.7); }
+  .budget-total .budget-amount { font-size: 28px; }
+
+  .daily-bar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px 20px;
+  }
+  .daily-bar-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .bar-track { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--rust), var(--amber)); transition: width 0.6s ease; }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--dim); }
+
+  /* ── SCHEDULE SECTION ── */
+  .day-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .day-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+  .day-btn:hover { border-color: var(--amber); color: var(--cream); }
+  .day-btn.active { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+  .day-btn.puasa { border-color: var(--green); }
+  .day-btn.puasa.active { background: var(--green); border-color: var(--green); color: var(--cream); }
+
+  .schedule-timeline { position: relative; }
+  .schedule-timeline::before {
+    content: '';
+    position: absolute;
+    left: 68px;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, var(--border) 10%, var(--border) 90%, transparent);
+  }
+
+  .time-slot {
+    display: flex;
+    gap: 20px;
+    padding: 10px 0;
+    position: relative;
+    animation: slideIn 0.3s ease both;
+  }
+
+  .time-slot:nth-child(2) { animation-delay: 0.05s; }
+  .time-slot:nth-child(3) { animation-delay: 0.1s; }
+  .time-slot:nth-child(4) { animation-delay: 0.15s; }
+  .time-slot:nth-child(5) { animation-delay: 0.2s; }
+  .time-slot:nth-child(6) { animation-delay: 0.25s; }
+
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+  .slot-time {
+    font-size: 10px;
+    color: var(--dim);
+    width: 56px;
+    flex-shrink: 0;
+    text-align: right;
+    padding-top: 2px;
+  }
+
+  .slot-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .slot-body { flex: 1; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .time-slot:last-child .slot-body { border-bottom: none; }
+
+  .slot-title { font-size: 13px; color: var(--cream); }
+  .slot-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .cat-ibadah { background: var(--ochre); }
+  .cat-skin { background: var(--pink); }
+  .cat-makan { background: var(--green); }
+  .cat-kegiatan { background: var(--amber); }
+  .cat-diri { background: var(--rust); }
+  .cat-tidur { background: var(--dim); }
+
+  /* ── MAKAN SECTION ── */
+  .makan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .makan-grid { grid-template-columns: 1fr; } }
+
+  .makan-card {
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 16px;
+  }
+  .makan-time { font-size: 10px; color: var(--rust); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+  .makan-menu { font-family: 'Playfair Display', serif; font-size: 15px; color: var(--cream); margin-bottom: 6px; }
+  .makan-detail { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  .makan-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .breakdown-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px;
+    text-align: center;
+  }
+  .breakdown-pos { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .breakdown-rp { font-family: 'Fraunces', serif; font-size: 18px; color: var(--amber); }
+  .breakdown-detail { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+  /* ── SKINCARE SECTION ── */
+  .skincare-tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+  .skin-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+  .skin-btn:hover { border-color: var(--pink); color: var(--cream); }
+  .skin-btn.active { background: var(--pink); border-color: var(--pink); color: var(--cream); }
+
+  .skincare-step {
+    display: flex;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    animation: slideIn 0.3s ease both;
+  }
+  .skincare-step:last-child { border-bottom: none; }
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .step-info { flex: 1; }
+  .step-name { font-size: 13px; color: var(--cream); margin-bottom: 2px; }
+  .step-product { font-size: 11px; color: var(--amber); margin-bottom: 2px; }
+  .step-note { font-size: 11px; color: var(--muted); }
+
+  /* ── CHECKLIST ── */
+  .checklist-section { margin-bottom: 20px; }
+  .checklist-heading {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--rust);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .check-item:hover { opacity: 0.8; }
+  .check-item.done .check-label { text-decoration: line-through; color: var(--dim); }
+  .check-box {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    transition: all 0.2s;
+    color: transparent;
+  }
+  .check-item.done .check-box {
+    background: var(--rust);
+    border-color: var(--rust);
+    color: var(--cream);
+  }
+  .check-label { font-size: 12px; color: var(--cream); }
+  .check-cat { font-size: 10px; color: var(--dim); margin-left: auto; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .budget-grid { grid-template-columns: 1fr 1fr; }
+    .schedule-timeline::before { left: 52px; }
+    .slot-time { width: 44px; font-size: 9px; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
+
+  .tag {
+    display: inline-block;
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-left: 6px;
+  }
+  .tag-puasa { background: rgba(74,124,89,0.25); color: var(--green2); border: 1px solid rgba(74,124,89,0.4); }
+  .tag-kuliah { background: rgba(212,130,10,0.2); color: var(--amber); border: 1px solid rgba(212,130,10,0.3); }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0 40px;
+    margin-top: 40px;
+    text-align: center;
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 0.06em;
+  }
+
+  .nutrisi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .nutrisi-item {
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 10px;
+    text-align: center;
+  }
+  .nutrisi-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .nutrisi-status { font-size: 11px; }
+  .ok { color: var(--green); }
+  .warn { color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="site-title">Hil's <span>Life</span> Dashboard</div>
+        <div style="font-size:11px; color:var(--muted); margin-top:6px; letter-spacing:0.05em;">Mei 2025 · Depok · S2 UI</div>
+      </div>
+      <div class="date-badge" id="dateDisplay"></div>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showSection('budget', this)">💰 Budget</button>
+    <button class="nav-btn" onclick="showSection('jadwal', this)">📅 Jadwal</button>
+    <button class="nav-btn" onclick="showSection('makan', this)">🍚 Makan</button>
+    <button class="nav-btn" onclick="showSection('skincare', this)">✨ Skincare</button>
+    <button class="nav-btn" onclick="showSection('checklist', this)">☑️ Checklist</button>
+  </nav>
+
+  <!-- ══ BUDGET ══ -->
+  <section class="section active" id="budget">
+    <div class="budget-grid">
+      <div class="budget-item budget-total">
+        <div class="budget-label">Total Bulanan</div>
+        <div class="budget-amount">2.500.000</div>
+        <div class="budget-note">Mei 2025</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-label">📦 Langganan</div>
+        <div class="budget-amount">600.000</div>
+        <div class="budget-note">Claude + Cloud/Google · Transfer awal</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-label">📈 Investasi</div>
+        <div class="budget-amount">200.000</div>
+        <div class="budget-note">Transfer hari ini — jangan tunggu sisa</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-label">🍚 Makan</div>
+        <div class="budget-amount">750.000</div>
+        <div class="budget-note">Termasuk jus rutin · ~25rb/hari</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-label">🚆 Transport</div>
+        <div class="budget-amount">250.000</div>
+        <div class="budget-note">KRL + angkot + feeder</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-label">📱 Pulsa</div>
+        <div class="budget-amount">100.000</div>
+        <div class="budget-note">Paket data sebulan</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-label">🎮 Main & Hiburan</div>
+        <div class="budget-amount">400.000</div>
+        <div class="budget-note">Nongkrong · jalan · kegiatan Sabtu</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-label">🛡️ Buffer</div>
+        <div class="budget-amount">200.000</div>
+        <div class="budget-note">Darurat · sisa masuk tabungan</div>
+      </div>
+    </div>
+
+    <div class="daily-bar card">
+      <div class="daily-bar-label">Budget harian dari pos fleksibel</div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+        <span style="font-family:'Fraunces',serif; font-size:24px; color:var(--amber);">Rp 63.000</span>
+        <span style="font-size:11px; color:var(--muted);">per hari (Rp 1.900.000 ÷ 30)</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+      <div class="bar-labels">
+        <span>Hari puasa → hemat → akumulasi ke Sabtu</span>
+        <span>Rp 1.900.000 / bulan</span>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(74,124,89,0.3)">
+      <div class="card-title">💡 Reminder awal bulan</div>
+      <div style="font-size:12px; color:var(--muted); line-height:1.8;">
+        ① Transfer investasi <span style="color:var(--amber)">Rp 200.000</span> ke reksa dana (Bibit/Ajaib) — hari ini<br>
+        ② Bayar langganan <span style="color:var(--amber)">Rp 600.000</span> — Claude + Cloud/Google<br>
+        ③ Sisanya <span style="color:var(--amber)">Rp 1.700.000</span> untuk hidup sebulan penuh
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ JADWAL ══ -->
+  <section class="section" id="jadwal">
+    <div class="day-tabs">
+      <button class="day-btn puasa active" onclick="showDay('senin', this)">Sen 🕌</button>
+      <button class="day-btn" onclick="showDay('selasa', this)">Sel</button>
+      <button class="day-btn" onclick="showDay('rabu', this)">Rab</button>
+      <button class="day-btn puasa" onclick="showDay('kamis', this)">Kam 🕌</button>
+      <button class="day-btn" onclick="showDay('jumat', this)">Jum</button>
+      <button class="day-btn" onclick="showDay('sabtu', this)">Sab</button>
+      <button class="day-btn" onclick="showDay('minggu', this)">Min</button>
+    </div>
+
+    <div id="day-senin" class="schedule-timeline">
+      <div style="margin-bottom:14px; font-size:11px; color:var(--muted);">Kuliah 13.00–15.00 <span class="tag tag-kuliah">kuliah</span> <span class="tag tag-puasa">puasa opsional</span></div>
+      <div class="time-slot"><div class="slot-time">04.45</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Sahur ringan + Subuh</div><div class="slot-note">Kurma + air — jangan balik tidur</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.20</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi + skincare pagi</div><div class="slot-note">Double cleanse → toner → Noroid → sunscreen → lip SPF</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.30</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Jalan pagi (opsional)</div><div class="slot-note">Keluar kamar dulu — ini yang paling penting</div></div></div>
+      <div class="time-slot"><div class="slot-time">06.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Jus tomat + wortel</div><div class="slot-note">Wajib tiap hari — minum sebelum aktivitas</div></div></div>
+      <div class="time-slot"><div class="slot-time">07.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Belajar / thesis</div><div class="slot-note">Waktu paling produktif sebelum kuliah</div></div></div>
+      <div class="time-slot"><div class="slot-time">11.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan siang (kalau ga puasa)</div><div class="slot-note">Nasi + protein + sayur di warteg</div></div></div>
+      <div class="time-slot"><div class="slot-time">13.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Kuliah</div></div></div>
+      <div class="time-slot"><div class="slot-time">15.30</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Belajar agama</div><div class="slot-note">Baca, tadarus, atau kajian — santai</div></div></div>
+      <div class="time-slot"><div class="slot-time">17.00</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi sore + skincare ringan</div><div class="slot-note">Basuh → toner → pelembab (no sunscreen)</div></div></div>
+      <div class="time-slot"><div class="slot-time">18.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan / buka puasa</div><div class="slot-note">Jus dulu → tunggu 10 menit → makan besar</div></div></div>
+      <div class="time-slot"><div class="slot-time">19.00</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Me-time</div><div class="slot-note">Nonton, scroll, rebahan — jatah recovery</div></div></div>
+      <div class="time-slot"><div class="slot-time">21.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Skincare malam</div><div class="slot-note">Double cleanse → toner → Noroid → lip Sebamed</div></div></div>
+      <div class="time-slot"><div class="slot-time">22.00</div><div class="slot-dot cat-tidur"></div><div class="slot-body"><div class="slot-title">Tidur</div></div></div>
+    </div>
+
+    <div id="day-selasa" class="schedule-timeline" style="display:none">
+      <div style="margin-bottom:14px; font-size:11px; color:var(--muted);">Hari bebas</div>
+      <div class="time-slot"><div class="slot-time">05.00</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Subuh — jangan balik tidur</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.20</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Dhuha (mulai dibiasain)</div><div class="slot-note">Bisa langsung atau sekitar jam 07.00</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi + skincare & bodycare pagi</div><div class="slot-note">Double cleanse → toner → pelembab → sunscreen → lip. Lotion badan + Marina SPF</div></div></div>
+      <div class="time-slot"><div class="slot-time">06.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Jus tomat + wortel</div></div></div>
+      <div class="time-slot"><div class="slot-time">07.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Thesis / tugas S2</div></div></div>
+      <div class="time-slot"><div class="slot-time">11.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan siang</div><div class="slot-note">Nasi + protein + sayur</div></div></div>
+      <div class="time-slot"><div class="slot-time">13.00</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Me-time / tidur siang</div><div class="slot-note">Jatah recovery — jangan dipaksain produktif</div></div></div>
+      <div class="time-slot"><div class="slot-time">15.00</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Belajar agama</div></div></div>
+      <div class="time-slot"><div class="slot-time">17.00</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi sore + skincare ringan</div></div></div>
+      <div class="time-slot"><div class="slot-time">18.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan malam — masak sendiri</div><div class="slot-note">Telur + nasi + sayur</div></div></div>
+      <div class="time-slot"><div class="slot-time">21.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Skincare malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">22.00</div><div class="slot-dot cat-tidur"></div><div class="slot-body"><div class="slot-title">Tidur</div></div></div>
+    </div>
+
+    <div id="day-rabu" class="schedule-timeline" style="display:none">
+      <div style="margin-bottom:14px; font-size:11px; color:var(--muted);">Hari bebas · Review Jepang sore</div>
+      <div class="time-slot"><div class="slot-time">05.00</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Subuh</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi + skincare & bodycare pagi</div></div></div>
+      <div class="time-slot"><div class="slot-time">06.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Jus tomat + wortel</div></div></div>
+      <div class="time-slot"><div class="slot-time">07.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Thesis / tugas S2</div></div></div>
+      <div class="time-slot"><div class="slot-time">11.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan siang</div></div></div>
+      <div class="time-slot"><div class="slot-time">13.00</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Bebas — nonton, rebahan</div><div class="slot-note">Rabu = midweek, wajar energi drop</div></div></div>
+      <div class="time-slot"><div class="slot-time">15.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Review materi Jepang</div><div class="slot-note">Ulang dari Jumat — 30–60 menit cukup</div></div></div>
+      <div class="time-slot"><div class="slot-time">17.00</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi sore + skincare ringan</div></div></div>
+      <div class="time-slot"><div class="slot-time">18.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan malam — masak</div></div></div>
+      <div class="time-slot"><div class="slot-time">21.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Skincare malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">22.00</div><div class="slot-dot cat-tidur"></div><div class="slot-body"><div class="slot-title">Tidur</div></div></div>
+    </div>
+
+    <div id="day-kamis" class="schedule-timeline" style="display:none">
+      <div style="margin-bottom:14px; font-size:11px; color:var(--muted);">Kuliah 08.00–10.00 <span class="tag tag-kuliah">kuliah</span> <span class="tag tag-puasa">puasa opsional</span></div>
+      <div class="time-slot"><div class="slot-time">04.45</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Sahur ringan + Subuh</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.20</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi + skincare pagi (cepat)</div><div class="slot-note">Kuliah jam 08.00 — semua harus lebih cepat</div></div></div>
+      <div class="time-slot"><div class="slot-time">06.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Jus tomat + wortel (kalau ga puasa)</div></div></div>
+      <div class="time-slot"><div class="slot-time">06.30</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Persiapan + berangkat</div></div></div>
+      <div class="time-slot"><div class="slot-time">08.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Kuliah</div></div></div>
+      <div class="time-slot"><div class="slot-time">10.30</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Thesis / istirahat</div></div></div>
+      <div class="time-slot"><div class="slot-time">11.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan siang (kalau ga puasa)</div></div></div>
+      <div class="time-slot"><div class="slot-time">13.00</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Belajar agama / me-time</div></div></div>
+      <div class="time-slot"><div class="slot-time">17.00</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi sore + skincare ringan</div></div></div>
+      <div class="time-slot"><div class="slot-time">17.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Sholat Maghrib + buka puasa</div><div class="slot-note">Jus dulu → tunggu → makan</div></div></div>
+      <div class="time-slot"><div class="slot-time">21.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Skincare malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">22.00</div><div class="slot-dot cat-tidur"></div><div class="slot-body"><div class="slot-title">Tidur</div></div></div>
+    </div>
+
+    <div id="day-jumat" class="schedule-timeline" style="display:none">
+      <div style="margin-bottom:14px; font-size:11px; color:var(--muted);">Bimbingan 10.00–12.00 · Kelas Jepang 18.00–21.00</div>
+      <div class="time-slot"><div class="slot-time">05.00</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Subuh</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi + skincare & bodycare pagi</div><div class="slot-note">Keramas kalau jadwal — hair tonic + pijat 2–3 menit</div></div></div>
+      <div class="time-slot"><div class="slot-time">06.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Jus tomat + wortel</div></div></div>
+      <div class="time-slot"><div class="slot-time">07.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Persiapan bimbingan</div><div class="slot-note">Review progress thesis, siapkan bahan diskusi</div></div></div>
+      <div class="time-slot"><div class="slot-time">10.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Bimbingan thesis</div></div></div>
+      <div class="time-slot"><div class="slot-time">12.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan siang</div></div></div>
+      <div class="time-slot"><div class="slot-time">13.00</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Istirahat / me-time penuh</div><div class="slot-note">Jangan gas — ada kelas malam, perlu energi</div></div></div>
+      <div class="time-slot"><div class="slot-time">17.00</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi sore + skincare ringan</div><div class="slot-note">Sunscreen ulang kalau keluar malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">17.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan malam sebelum kelas</div></div></div>
+      <div class="time-slot"><div class="slot-time">18.00</div><div class="slot-dot cat-kegiatan"></div><div class="slot-body"><div class="slot-title">Kelas bahasa Jepang</div></div></div>
+      <div class="time-slot"><div class="slot-time">21.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Skincare malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">22.00</div><div class="slot-dot cat-tidur"></div><div class="slot-body"><div class="slot-title">Tidur — lebih awal kalau bisa</div></div></div>
+    </div>
+
+    <div id="day-sabtu" class="schedule-timeline" style="display:none">
+      <div style="margin-bottom:14px; font-size:11px; color:var(--muted);">Kegiatan / Main</div>
+      <div class="time-slot"><div class="slot-time">05.00</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Subuh</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.20</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Santai pagi — ga ada kewajiban</div><div class="slot-note">Rebahan atau jalan pagi kalau mau</div></div></div>
+      <div class="time-slot"><div class="slot-time">07.00</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi + skincare & bodycare</div><div class="slot-note">Keramas kalau jadwal — hair tonic + pijat</div></div></div>
+      <div class="time-slot"><div class="slot-time">08.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Jus tomat + wortel</div></div></div>
+      <div class="time-slot"><div class="slot-time">11.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan siang</div></div></div>
+      <div class="time-slot"><div class="slot-time">12.00</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Kegiatan Sabtu</div><div class="slot-note">1x/bulan: bouldering/ice skating/dll · Sabtu lain: nongkrong, explore</div></div></div>
+      <div class="time-slot"><div class="slot-time">18.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">21.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Skincare malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">22.30</div><div class="slot-dot cat-tidur"></div><div class="slot-body"><div class="slot-title">Tidur</div></div></div>
+    </div>
+
+    <div id="day-minggu" class="schedule-timeline" style="display:none">
+      <div style="margin-bottom:14px; font-size:11px; color:var(--muted);">Hari pulih — tidak ada kewajiban</div>
+      <div class="time-slot"><div class="slot-time">05.00</div><div class="slot-dot cat-ibadah"></div><div class="slot-body"><div class="slot-title">Subuh</div></div></div>
+      <div class="time-slot"><div class="slot-time">05.20</div><div class="slot-dot cat-tidur"></div><div class="slot-body"><div class="slot-title">Boleh balik tidur</div><div class="slot-note">Satu-satunya hari yang boleh balik tidur</div></div></div>
+      <div class="time-slot"><div class="slot-time">07.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Mandi + skincare & bodycare</div><div class="slot-note">Keramas kalau jadwal</div></div></div>
+      <div class="time-slot"><div class="slot-time">08.30</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Jus tomat + wortel</div></div></div>
+      <div class="time-slot"><div class="slot-time">09.00</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Belanja bahan mingguan (opsional)</div><div class="slot-note">Lebih hemat belanja sekalian — telur, tempe, sayur</div></div></div>
+      <div class="time-slot"><div class="slot-time">11.00</div><div class="slot-dot cat-diri"></div><div class="slot-body"><div class="slot-title">Bebas total seharian</div><div class="slot-note">Boleh review Jepang ringan tapi ga wajib</div></div></div>
+      <div class="time-slot"><div class="slot-time">18.00</div><div class="slot-dot cat-makan"></div><div class="slot-body"><div class="slot-title">Makan malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">21.30</div><div class="slot-dot cat-skin"></div><div class="slot-body"><div class="slot-title">Skincare malam</div></div></div>
+      <div class="time-slot"><div class="slot-time">22.00</div><div class="slot-dot cat-tidur"></div><div class="slot-body"><div class="slot-title">Tidur — besok Senin, siapkan energi</div></div></div>
+    </div>
+  </section>
+
+  <!-- ══ MAKAN ══ -->
+  <section class="section" id="makan">
+    <div class="makan-grid">
+      <div class="makan-card">
+        <div class="makan-time">Pagi — setelah Subuh</div>
+        <div class="makan-menu">☕ Jus Tomat + Wortel</div>
+        <div class="makan-detail">Bikin sendiri · 30rb per batch 6x · ~5rb per gelas<br>Vitamin A & C tinggi · wajib tiap hari</div>
+      </div>
+      <div class="makan-card">
+        <div class="makan-time">Siang — 11.30–12.30</div>
+        <div class="makan-menu">🍛 Makan Siang — Beli</div>
+        <div class="makan-detail">Warteg / warmindo · ~15rb<br>Minta: nasi + protein (ayam/tahu/tempe) + sayur</div>
+      </div>
+      <div class="makan-card">
+        <div class="makan-time">Sore/Malam — 17.00–19.00</div>
+        <div class="makan-menu">🍳 Makan Malam — Masak</div>
+        <div class="makan-detail">Telur + nasi + sayur tumis/rebus · ~7rb<br>Simpel, hemat, tetap ada protein</div>
+      </div>
+      <div class="makan-card">
+        <div class="makan-time">Sesekali — dari sisa budget</div>
+        <div class="makan-menu">🥥 Kelapa + 🍎 Buah</div>
+        <div class="makan-detail">Kelapa muda 15rb · 4–5x sebulan<br>Buah potong 10rb atau apel 50rb/3 biji</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">Budget Makan Rp 750.000</div>
+      <div class="makan-breakdown">
+        <div class="breakdown-item">
+          <div class="breakdown-pos">Makan siang beli</div>
+          <div class="breakdown-rp">420.000</div>
+          <div class="breakdown-detail">15rb × 28 hari</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="breakdown-pos">Makan malam masak</div>
+          <div class="breakdown-rp">196.000</div>
+          <div class="breakdown-detail">7rb × 28 hari</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="breakdown-pos">Jus rutin</div>
+          <div class="breakdown-rp">120.000</div>
+          <div class="breakdown-detail">30rb per batch × 4</div>
+        </div>
+        <div class="breakdown-item" style="border-color:rgba(74,124,89,0.4)">
+          <div class="breakdown-pos">Sisa fleksibel</div>
+          <div class="breakdown-rp" style="color:var(--green)">~14.000+</div>
+          <div class="breakdown-detail">Kelapa + buah sesekali</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">Cek Nutrisi Harian</div>
+      <div class="nutrisi-grid">
+        <div class="nutrisi-item"><div class="nutrisi-label">Karbohidrat</div><div class="nutrisi-status ok">✓ Cukup</div></div>
+        <div class="nutrisi-item"><div class="nutrisi-label">Protein</div><div class="nutrisi-status ok">✓ Cukup</div></div>
+        <div class="nutrisi-item"><div class="nutrisi-label">Sayur / Serat</div><div class="nutrisi-status ok">✓ Cukup</div></div>
+        <div class="nutrisi-item"><div class="nutrisi-label">Vitamin A & C</div><div class="nutrisi-status ok">✓ dari jus</div></div>
+        <div class="nutrisi-item"><div class="nutrisi-label">Lemak sehat</div><div class="nutrisi-status warn">⚠ Perhatiin</div></div>
+        <div class="nutrisi-item"><div class="nutrisi-label">Hidrasi</div><div class="nutrisi-status ok">✓ 2L/hari</div></div>
+      </div>
+      <div style="font-size:11px; color:var(--muted); margin-top:10px;">⚠ Lemak sehat: pastiin pakai sedikit minyak waktu masak, atau sesekali ada alpukat. Penting buat penyerapan vitamin A dari wortel.</div>
+    </div>
+  </section>
+
+  <!-- ══ SKINCARE ══ -->
+  <section class="section" id="skincare">
+    <div class="skincare-tabs">
+      <button class="skin-btn active" onclick="showSkin('pagi', this)">🌅 Pagi</button>
+      <button class="skin-btn" onclick="showSkin('malam', this)">🌙 Malam</button>
+      <button class="skin-btn" onclick="showSkin('badan', this)">🧴 Badan</button>
+      <button class="skin-btn" onclick="showSkin('rambut', this)">💆 Rambut</button>
+    </div>
+
+    <div id="skin-pagi" class="card">
+      <div class="card-title">Skincare Pagi</div>
+      <div class="skincare-step"><div class="step-num">1</div><div class="step-info"><div class="step-name">Double Cleanse</div><div class="step-product">Softymo White Kose → Glow and Lovely</div><div class="step-note">Pagi cukup cleansing oil kalau ga pakai makeup</div></div></div>
+      <div class="skincare-step"><div class="step-num">2</div><div class="step-info"><div class="step-name">Toner</div><div class="step-product">Hatamogi</div><div class="step-note">Tepuk pelan, jangan digosok</div></div></div>
+      <div class="skincare-step"><div class="step-num">3</div><div class="step-info"><div class="step-name">Pelembab</div><div class="step-product">Noroid (pipi kering) + Crosx (T-zone)</div><div class="step-note">Noroid untuk area kering, Crosx lebih ringan</div></div></div>
+      <div class="skincare-step"><div class="step-num" style="border-color:var(--rust); color:var(--rust);">4</div><div class="step-info"><div class="step-name" style="color:var(--rust)">☀️ Sunscreen — WAJIB, ga boleh skip</div><div class="step-product">Amaterasun normal dry (ungu)</div><div class="step-note">Paling penting untuk anti-kusam & cegah bekas makin gelap</div></div></div>
+      <div class="skincare-step"><div class="step-num">5</div><div class="step-info"><div class="step-name">Lip care</div><div class="step-product">Emina SPF lip atau Sebamed</div></div></div>
+    </div>
+
+    <div id="skin-malam" class="card" style="display:none">
+      <div class="card-title">Skincare Malam</div>
+      <div class="skincare-step"><div class="step-num">1</div><div class="step-info"><div class="step-name">Double Cleanse — wajib malam</div><div class="step-product">Softymo White Kose → Glow and Lovely</div><div class="step-note">Angkat sunscreen + kotoran seharian</div></div></div>
+      <div class="skincare-step"><div class="step-num">2</div><div class="step-info"><div class="step-name">Toner</div><div class="step-product">Hatamogi</div></div></div>
+      <div class="skincare-step"><div class="step-num">3</div><div class="step-info"><div class="step-name">Pelembab — lebih banyak dari pagi</div><div class="step-product">Noroid Soothing Cream</div><div class="step-note">Malam = waktu kulit repair diri. Noroid fokus ke barrier.</div></div></div>
+      <div class="skincare-step"><div class="step-num">4</div><div class="step-info"><div class="step-name">Lip care</div><div class="step-product">Sebamed</div><div class="step-note">Lebih nurturing untuk tidur</div></div></div>
+    </div>
+
+    <div id="skin-badan" class="card" style="display:none">
+      <div class="card-title">Bodycare — setelah mandi</div>
+      <div class="skincare-step"><div class="step-num">1</div><div class="step-info"><div class="step-name">Lotion badan</div><div class="step-product">Glow and Lovely lotion</div><div class="step-note">Pakai dalam 2–3 menit setelah mandi — jangan tunggu kulit kering</div></div></div>
+      <div class="skincare-step"><div class="step-num">2</div><div class="step-info"><div class="step-name">SPF badan (kalau keluar)</div><div class="step-product">Marina SPF</div><div class="step-note">Tangan, leher, kaki — area yang kena matahari</div></div></div>
+      <div class="skincare-step"><div class="step-num">3</div><div class="step-info"><div class="step-name">Hand body</div><div class="step-product">Marina</div><div class="step-note">Bisa kapan aja kalau tangan/kaki terasa kering</div></div></div>
+    </div>
+
+    <div id="skin-rambut" class="card" style="display:none">
+      <div class="card-title">Perawatan Rambut — 2–3x seminggu</div>
+      <div class="skincare-step"><div class="step-num">1</div><div class="step-info"><div class="step-name">Keramas</div><div class="step-product">Zwitsal</div><div class="step-note">Jangan tiap hari — malah bikin kulit kepala kering</div></div></div>
+      <div class="skincare-step"><div class="step-num">2</div><div class="step-info"><div class="step-name">Hair tonic</div><div class="step-product">Merek apapun yang ada</div><div class="step-note">Ke kulit kepala (bukan batang) — pijat pelan 2–3 menit. Ini yang paling ngaruh.</div></div></div>
+      <div style="margin-top:14px; padding:12px; background:var(--bg3); border-radius:4px; font-size:11px; color:var(--muted); border-left:2px solid var(--amber);">
+        ⚠ Rambut rontok parah perlu dari dalam. Protein konsisten (telur, tempe, tahu) + zat besi (sayur hijau) tiap hari. Hair tonic aja ga cukup tanpa nutrisi yang baik.
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CHECKLIST ══ -->
+  <section class="section" id="checklist">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:0">Checklist Harian</div>
+        <button onclick="resetChecklist()" style="background:transparent; border:1px solid var(--border); color:var(--muted); font-family:'DM Mono',monospace; font-size:10px; padding:4px 12px; cursor:pointer; border-radius:2px; letter-spacing:0.06em;">RESET</button>
+      </div>
+
+      <div class="checklist-section">
+        <div class="checklist-heading">🌅 Pagi</div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Subuh & ga balik tidur</div><div class="check-cat">ibadah</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Jalan pagi 05.30–06.00 (opsional)</div><div class="check-cat">diri</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Mandi + skincare pagi lengkap</div><div class="check-cat">skin</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Sunscreen — WAJIB</div><div class="check-cat">skin</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Jus tomat + wortel</div><div class="check-cat">makan</div></div>
+      </div>
+
+      <div class="checklist-section">
+        <div class="checklist-heading">☀️ Siang</div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Dhuha (opsional, biasain)</div><div class="check-cat">ibadah</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Makan siang — ada protein + sayur</div><div class="check-cat">makan</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Thesis / belajar sesuai jadwal</div><div class="check-cat">kegiatan</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Minum air 2 liter</div><div class="check-cat">makan</div></div>
+      </div>
+
+      <div class="checklist-section">
+        <div class="checklist-heading">🌆 Sore / Malam</div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Mandi sore + skincare ringan</div><div class="check-cat">skin</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Makan malam — ada protein</div><div class="check-cat">makan</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Catat pengeluaran hari ini</div><div class="check-cat">budget</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Skincare malam — double cleanse + Noroid</div><div class="check-cat">skin</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Wind down, layar dikurangin</div><div class="check-cat">tidur</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Tidur jam 22.00</div><div class="check-cat">tidur</div></div>
+      </div>
+
+      <div class="checklist-section">
+        <div class="checklist-heading">💆 Rambut (2–3x seminggu)</div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Keramas dengan Zwitsal</div><div class="check-cat">rambut</div></div>
+        <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-label">Hair tonic + pijat kulit kepala 2–3 menit</div><div class="check-cat">rambut</div></div>
+      </div>
+
+      <div id="progress-bar-wrap" style="margin-top:16px;">
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:6px;">
+          <span>Progress hari ini</span>
+          <span id="progress-text">0 / 15</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="progress-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Hil's Life Dashboard · Mei 2025</div>
+    <div style="margin-top:4px; color:var(--rust)">Jadwal ini panduan, bukan aturan ketat. 🌿</div>
+  </footer>
+
+</div>
+
+<script>
+  // Date display
+  const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+  const now = new Date();
+  document.getElementById('dateDisplay').textContent =
+    `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+  // Auto-select today's schedule
+  const dayMap = {0:'minggu',1:'senin',2:'selasa',3:'rabu',4:'kamis',5:'jumat',6:'sabtu'};
+  const todayKey = dayMap[now.getDay()];
+
+  // Nav sections
+  function showSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Day tabs
+  function showDay(day, btn) {
+    document.querySelectorAll('[id^="day-"]').forEach(d => d.style.display = 'none');
+    document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('day-' + day).style.display = 'block';
+    btn.classList.add('active');
+  }
+
+  // Auto-select today when Jadwal tab opened
+  document.querySelector('[onclick="showSection(\'jadwal\', this)"]').addEventListener('click', () => {
+    setTimeout(() => {
+      const todayBtn = document.querySelector(`.day-btn[onclick="showDay('${todayKey}', this)"]`);
+      if (todayBtn) {
+        document.querySelectorAll('[id^="day-"]').forEach(d => d.style.display = 'none');
+        document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('day-' + todayKey).style.display = 'block';
+        todayBtn.classList.add('active');
+      }
+    }, 10);
+  });
+
+  // Skincare tabs
+  function showSkin(id, btn) {
+    document.querySelectorAll('[id^="skin-"]').forEach(d => d.style.display = 'none');
+    document.querySelectorAll('.skin-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('skin-' + id).style.display = 'block';
+    btn.classList.add('active');
+  }
+
+  // Checklist
+  function toggleCheck(el) {
+    el.classList.toggle('done');
+    updateProgress();
+  }
+  function updateProgress() {
+    const all = document.querySelectorAll('.check-item').length;
+    const done = document.querySelectorAll('.check-item.done').length;
+    document.getElementById('progress-text').textContent = `${done} / ${all}`;
+    document.getElementById('progress-fill').style.width = `${(done/all)*100}%`;
+  }
+  function resetChecklist() {
+    document.querySelectorAll('.check-item').forEach(i => i.classList.remove('done'));
+    updateProgress();
+  }
+</script>
+</body>
+</html>
